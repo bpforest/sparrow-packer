@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sparrow Atlas Packer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@font-face {
+  font-family: 'PyeojinGothic';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2504-1@1.0/PyeojinGothic-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PyeojinGothic';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2504-1@1.0/PyeojinGothic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PyeojinGothic';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2504-1@1.0/PyeojinGothic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* 기본 다크 슬레이트 / 스프라이트 스튜디오 테마 변수 */
+:root,
+:root[data-theme="dark"] {
+  --bg: #0f131a;
+  --surface: #161c26;
+  --surface-2: #1d2533;
+  --surface-3: #242e40;
+  --ink: #eef2f8;
+  --ink-2: #c5d0e0;
+  --mut: #8b98ad;
+  --line: #2a3548;
+  --line-strong: #3b4a63;
+  --acc: #38bdf8;
+  --acc-2: #f59e0b;
+  --acc-ink: #07131d;
+  --acc-soft: rgba(56, 189, 248, 0.14);
+  --sel: rgba(56, 189, 248, 0.18);
+  --sel-border: #38bdf8;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.14);
+  --ok: #34d399;
+  --chk1: #1a212d;
+  --chk2: #121720;
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+/* 라이트 테마 변수 */
+:root[data-theme="light"] {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #eef2f7;
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --mut: #64748b;
+  --line: #dbe2ec;
+  --line-strong: #cbd5e1;
+  --acc: #0284c7;
+  --acc-2: #d97706;
+  --acc-ink: #ffffff;
+  --acc-soft: rgba(2, 132, 199, 0.11);
+  --sel: rgba(2, 132, 199, 0.14);
+  --sel-border: #0284c7;
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.1);
+  --ok: #059669;
+  --chk1: #e2e8f0;
+  --chk2: #ffffff;
+  --shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+  color-scheme: light;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 68px);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'PyeojinGothic', -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 상단 고정 워크스테이션 헤더 */
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 30;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 10px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--acc), var(--acc-2));
+  color: var(--acc-ink);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 15px;
+  flex: 0 0 auto;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.brand p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 2단 스튜디오 워크스페이스 레이아웃 */
+.workspace {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 16px 18px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.col-left,
+.col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.col-right {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+}
+
+/* 패널 카드 */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+
+.panel-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.step-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+label.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+input[type="text"],
+input[type="number"],
+select.ctrl-select {
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 9px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select.ctrl-select:focus {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+
+input[type="text"].w-sm { width: 120px; }
+input[type="text"].w-md { width: 156px; }
+input[type="number"].w-xs { width: 64px; }
+input[type="number"].w-sm { width: 82px; }
+
+label.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+label.chk input[type="checkbox"] {
+  accent-color: var(--acc);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* 버튼 스타일 */
+button {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  padding: 6px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--acc);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+button.pri {
+  background: var(--acc);
+  color: var(--acc-ink);
+  border-color: var(--acc);
+  font-weight: 700;
+}
+
+button.pri:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--acc);
+}
+
+button.dng {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  background: transparent;
+}
+
+button.dng:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+button.sm {
+  padding: 4px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.seg-group {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 9px;
+  font-size: 12px;
+  border-radius: 5px;
+  color: var(--mut);
+}
+
+.seg-btn.active {
+  background: var(--acc);
+  color: var(--acc-ink);
+  font-weight: 700;
+}
+
+.sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 2px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+/* 드롭존 */
+.dropzone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+  color: var(--mut);
+  background: var(--surface-2);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dropzone.drag-over {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--ink);
+}
+
+/* 이름 규칙 감지 배너 */
+.auto-banner {
+  display: none;
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: var(--acc-soft);
+  border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.auto-banner.show {
+  display: flex;
+}
+
+.ag-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ag-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ag-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+
+.ag-chip em {
+  font-style: normal;
+  color: var(--acc);
+  margin-left: 4px;
+}
+
+/* 툴바 및 그룹 생성 바 */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.group-creator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+
+ .scale-control {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.scale-control .scale-prefix {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.scale-control input[type="number"] {
+  width: 76px;
+}
+
+/* 스트립 타임라인 (미분류 최상단 + 그룹 스트립 세로 적층) */
+.strips-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.strip {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.strip.playing-strip {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 2px var(--acc-soft);
+}
+
+.strip.strip-drop-target {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+
+.strip-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.strip-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.strip-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--mut);
+  border: 1px solid var(--line);
+}
+
+.strip-tag.is-group {
+  color: var(--acc-2);
+  border-color: color-mix(in srgb, var(--acc-2) 45%, var(--line));
+}
+
+.strip-name {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip-name.editable {
+  cursor: text;
+}
+
+.strip-name.editable:hover {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+.strip-rename-input {
+  width: 150px;
+  padding: 2px 7px !important;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+
+.strip-count {
+  font-size: 12px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+.strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.strip-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px;
+  min-height: 116px;
+}
+
+.strip-empty {
+  width: 100%;
+  min-height: 94px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+/* 프레임 카드 */
+.frame-card {
+  position: relative;
+  flex: 0 0 104px;
+  width: 104px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+}
+
+.frame-card:hover {
+  border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
+}
+
+.frame-card.selected {
+  background: var(--sel);
+  border-color: var(--sel-border);
+}
+
+.frame-card.dragging {
+  opacity: 0.45;
+}
+
+.frame-card.drop-before {
+  box-shadow: -3px 0 0 var(--acc);
+}
+
+.frame-card.drop-after {
+  box-shadow: 3px 0 0 var(--acc);
+}
+
+.frame-idx {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 2;
+  background: rgba(10, 14, 22, 0.82);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.35;
+}
+
+.frame-thumb {
+  height: 60px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--chk1) 0% 25%, var(--chk2) 0% 50%) 0 0 / 12px 12px;
+}
+
+.frame-thumb canvas {
+  max-width: 100%;
+  max-height: 100%;
+  pointer-events: none;
+}
+
+.frame-out-name {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frame-meta {
+  font-size: 11px;
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 애니메이션 미리보기 스테이지 */
+.checker-stage {
+  margin-top: 10px;
+  height: 250px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  background: repeating-conic-gradient(var(--chk1) 0% 25%, var(--chk2) 0% 50%) 0 0 / 16px 16px;
+}
+
+.checker-stage canvas {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+
+.stage-placeholder {
+  font-size: 13px;
+  color: var(--mut);
+  padding: 12px;
+  text-align: center;
+}
+
+/* 패킹 결과 및 XML */
+.stats-line {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.result-stage {
+  height: 280px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--chk1) 0% 25%, var(--chk2) 0% 50%) 0 0 / 16px 16px;
+}
+
+.result-stage canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+textarea.xml-box {
+  width: 100%;
+  height: 145px;
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.status-msg {
+  margin-top: 8px;
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.status-msg.err {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .col-right {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar-inner,
+  .workspace {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .frame-card {
+    flex: 0 0 94px;
+    width: 94px;
+  }
+  .checker-stage {
+    height: 210px;
+  }
+  .result-stage {
+    height: 230px;
+  }
+}
+
+
+/* Typography: slightly larger, while preserving the existing layout */
+body { font-size: 16px; }
+.brand h1 { font-size: 19px; }
+.brand p { font-size: 14px; }
+.panel-title { font-size: 16px; }
+label.field, label.chk,
+input[type="text"], input[type="number"], select.ctrl-select,
+button { font-size: 15px; }
+button.sm { font-size: 14px; }
+.seg-btn { font-size: 14px; }
+.hint, .strip-count, .frame-out-name { font-size: 14px; }
+.step-pill, .strip-tag, .ag-chip { font-size: 13px; }
+.ag-title { font-size: 15px; }
+.strip-name { font-size: 16px; }
+.strip-rename-input { font-size: 15px !important; }
+.strip-empty, .stage-placeholder, .frame-meta { font-size: 14px; }
+.frame-idx { font-size: 12px; }
+textarea.xml-box { font-size: 14px; }
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">SP</div>
+      <div>
+        <h1 data-i18n="appTitle">Sparrow Atlas Packer</h1>
+        <p data-i18n="appSub">PNG 프레임 및 아틀라스(PNG + XML) → Sparrow(Starling) 시트 패커</p>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <button id="undoBtn" class="sm" disabled>
+        <span>↩</span>
+        <span data-i18n="undo">되돌리기</span>
+        <span id="undoCnt" class="mono hint"></span>
+      </button>
+
+      <button id="themeBtn" class="sm" type="button">
+        <span id="themeIcon">☀</span>
+        <span id="themeLabel">Light</span>
+      </button>
+
+      <div class="seg-group" role="group" aria-label="Language">
+        <button id="langKo" class="seg-btn active" type="button">한국어</button>
+        <button id="langEn" class="seg-btn" type="button">English</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- 좌측 컬럼: 프레임 불러오기 & 애니메이션 스트립 타임라인 -->
+  <div class="col-left">
+    <section class="panel">
+      <div class="panel-hd">
+        <h2 class="panel-title">
+          <span class="step-pill">01</span>
+          <span data-i18n="secImport">프레임 불러오기</span>
+        </h2>
+      </div>
+      <div id="drop" class="dropzone">
+        <span data-i18n="dropText">PNG 프레임 또는 아틀라스(PNG + XML)를 여기에 끌어다 놓거나</span>
+        <button id="addBtn" type="button" style="margin-left:6px" data-i18n="chooseFiles">파일 선택</button>
+        <input id="file" type="file" accept="image/png,image/*,.xml,text/xml,application/xml" multiple hidden>
+      </div>
+
+      <div id="autoGrpBanner" class="auto-banner" role="region" aria-live="polite">
+        <div class="ag-body">
+          <div id="agTitle" class="ag-title"></div>
+          <div id="agTags" class="ag-list"></div>
+        </div>
+        <div class="row">
+          <button id="agAcceptBtn" class="pri sm" type="button" data-i18n="autoGroupApply">자동 그룹화 적용</button>
+          <button id="agDismissBtn" class="sm" type="button" data-i18n="autoGroupKeep">미분류로 유지</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd">
+        <h2 class="panel-title">
+          <span class="step-pill">02</span>
+          <span data-i18n="secStrips">애니메이션 그룹 스트립</span>
+        </h2>
+        <span id="cnt" class="hint mono"></span>
+      </div>
+
+      <div class="toolbar">
+        <button id="all" class="sm" type="button" data-i18n="selAll">전체 선택</button>
+        <button id="none" class="sm" type="button" data-i18n="selNone">선택 해제</button>
+        <button id="inv" class="sm" type="button" data-i18n="selInv">선택 반전</button>
+        <button id="del" class="sm dng" type="button" data-i18n="selDel">선택 삭제</button>
+        <div class="sep"></div>
+        <button id="mvLeft" class="sm" type="button" data-i18n="mvPrev">◀ 이전으로</button>
+        <button id="mvRight" class="sm" type="button" data-i18n="mvNext">다음으로 ▶</button>
+        <div class="sep"></div>
+        <button id="pngSeqBtn" class="sm" type="button" data-i18n="savePngSeq">PNG 시퀀스 저장</button>
+      </div>
+
+      <div class="group-creator">
+        <label class="field">
+          <span data-i18n="newGroupLabel">새 그룹 이름</span>
+          <input id="newGrpName" class="w-md" type="text" data-i18n-placeholder="newGroupPh" placeholder="예: idle, down, up">
+        </label>
+        <button id="createGrpBtn" class="pri sm" type="button" data-i18n="createGroup">그룹 만들기</button>
+        <div class="sep"></div>
+      </div>
+
+      <div class="hint" style="margin-bottom:10px" data-i18n="stripHelp">
+        프레임을 선택한 뒤 그룹 이름을 입력하고 Enter를 치면 새 그룹이 만들어집니다. 카드 드래그로 순서를 바꾸거나 그룹 간 이동이 가능하며, 그룹 내 순서가 곧 번호가 됩니다.
+      </div>
+
+      <div id="strips" class="strips-stack"></div>
+    </section>
+  </div>
+
+  <!-- 우측 컬럼: 애니메이션 미리보기 · 패킹 설정 · 패킹 결과 -->
+  <div class="col-right">
+    <section class="panel">
+      <div class="panel-hd">
+        <h2 class="panel-title">
+          <span class="step-pill">03</span>
+          <span data-i18n="secPreview">애니메이션 미리보기</span>
+        </h2>
+        <span id="animInfo" class="hint mono"></span>
+      </div>
+      <div class="row">
+        <label class="field">
+          <span data-i18n="targetGroup">그룹</span>
+          <select id="animTarget" class="ctrl-select"></select>
+        </label>
+        <label class="field">
+          <span>FPS</span>
+          <input id="fps" class="w-xs mono" type="number" value="24" min="1" max="120">
+        </label>
+        <label class="chk">
+          <input id="loop" type="checkbox" checked>
+          <span data-i18n="loop">반복</span>
+        </label>
+        <button id="playToggleBtn" class="pri sm" type="button" data-i18n="play">재생</button>
+      </div>
+      <div class="checker-stage">
+        <canvas id="animCv" hidden></canvas>
+        <div id="animEmpty" class="stage-placeholder" data-i18n="animEmpty">그룹 헤더의 '▶ 재생'을 누르거나 그룹을 선택해 재생하세요.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd">
+        <h2 class="panel-title">
+          <span class="step-pill">04</span>
+          <span data-i18n="secPack">패킹 설정</span>
+        </h2>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <label class="field">
+          <span data-i18n="atlasName">아틀라스 이름</span>
+          <input id="aname" class="w-sm" type="text" value="atlas">
+        </label>
+        <label class="field">
+          <span data-i18n="gap">간격</span>
+          <input id="gap" class="w-xs mono" type="number" value="2" min="0" max="32">
+        </label>
+        <label class="field">
+          <span data-i18n="border">테두리</span>
+          <input id="border" class="w-xs mono" type="number" value="1" min="0" max="32">
+        </label>
+        <label class="field">
+          <span data-i18n="maxSize">최대 크기</span>
+          <input id="max" class="w-sm mono" type="number" value="4096" min="64" max="16384" step="64">
+        </label>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <label class="chk"><input id="nolim" type="checkbox"> <span data-i18n="noLimit">제한 없음</span></label>
+        <label class="chk"><input id="pot" type="checkbox"> <span data-i18n="potSize">2의 거듭제곱</span></label>
+        <label class="chk"><input id="trim" type="checkbox" checked> <span data-i18n="trim">투명 여백 제거</span></label>
+        <label class="chk"><input id="dedup" type="checkbox" checked> <span data-i18n="dedup">중복 제거</span></label>
+        <label class="field scale-control">
+          <span data-i18n="frameScale">프레임 크기</span>
+          <span class="scale-prefix">x</span>
+          <input id="frameScale" class="mono" type="number" min="0.25" max="2" step="0.05" value="1.0" aria-label="프레임 배율">
+        </label>
+      </div>
+      <div class="row">
+        <button id="pack" class="pri" type="button" data-i18n="runPack">패킹 실행</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd">
+        <h2 class="panel-title">
+          <span class="step-pill">05</span>
+          <span data-i18n="secResult">패킹 결과</span>
+        </h2>
+        <button id="dZip" class="pri sm" type="button" disabled data-i18n="downloadZip">ZIP 다운로드</button>
+      </div>
+      <p id="stats" class="stats-line mono" data-i18n="notPacked">아직 패킹하지 않았습니다.</p>
+      <div id="pv" class="result-stage"></div>
+      <div id="msg" class="status-msg" role="status"></div>
+      <textarea id="xml" class="xml-box" readonly data-i18n-placeholder="xmlPlaceholder" placeholder="XML 미리보기"></textarea>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // =========================================================
+  // 한국어 / 영어 다국어 사전 (i18n)
+  // =========================================================
+  var I18N = {
+    ko: {
+      appTitle: "Sparrow Atlas Packer",
+      appSub: "PNG 프레임 및 아틀라스(PNG + XML) → Sparrow(Starling) 시트 패커",
+      undo: "되돌리기",
+      switchToLight: "Light",
+      switchToDark: "Dark",
+      secImport: "프레임 불러오기",
+      dropText: "PNG 프레임 또는 아틀라스(PNG + XML)를 여기에 끌어다 놓거나",
+      chooseFiles: "파일 선택",
+      autoGroupApply: "자동 그룹화 적용",
+      autoGroupKeep: "미분류로 유지",
+      autoGroupDetected: function (ruleCnt, frameCnt) {
+        return ruleCnt + "개의 이름 규칙(총 " + frameCnt + "개 프레임)이 발견되었습니다. 자동으로 그룹화할까요?";
+      },
+      autoGroupDone: function (grpCnt, frameCnt) {
+        return grpCnt + "개 그룹(" + frameCnt + "개 프레임)으로 자동 분류했습니다.";
+      },
+      autoGroupKept: "가져온 프레임을 미분류 상태로 유지합니다.",
+      secStrips: "애니메이션 그룹 스트립",
+      selAll: "전체 선택",
+      selNone: "선택 해제",
+      selInv: "선택 반전",
+      selDel: "선택 삭제",
+      mvPrev: "◀ 이전으로",
+      mvNext: "다음으로 ▶",
+      savePngSeq: "PNG 시퀀스 저장",
+      newGroupLabel: "새 그룹 이름",
+      newGroupPh: "예: idle, down, up",
+      createGroup: "그룹 만들기",
+      frameScale: "프레임 크기",
+      stripHelp: "프레임을 선택한 뒤 그룹 이름을 입력하고 Enter를 치면 새 그룹이 만들어집니다. 카드 드래그로 순서를 바꾸거나 그룹 간 이동이 가능하며, 그룹 내 순서가 곧 번호가 됩니다.",
+      secPreview: "애니메이션 미리보기",
+      targetGroup: "그룹",
+      loop: "반복",
+      play: "재생",
+      stop: "정지",
+      animEmpty: "그룹 헤더의 '▶ 재생'을 누르거나 그룹을 선택해 재생하세요.",
+      secPack: "패킹 설정",
+      atlasName: "아틀라스 이름",
+      gap: "간격",
+      border: "테두리",
+      maxSize: "최대 크기",
+      noLimit: "제한 없음",
+      potSize: "2의 거듭제곱",
+      trim: "투명 여백 제거",
+      dedup: "중복 제거",
+      runPack: "패킹 실행",
+      secResult: "패킹 결과",
+      downloadZip: "ZIP 다운로드",
+      notPacked: "아직 패킹하지 않았습니다.",
+      xmlPlaceholder: "XML 미리보기",
+      ungroupedName: "미분류",
+      groupBadge: "그룹",
+      playStrip: "▶ 재생",
+      stopStrip: "■ 정지",
+      moveSelectedHere: "선택한 프레임을 여기로",
+      deleteGroup: "삭제",
+      renameTitle: "클릭하여 그룹 이름 수정",
+      deleteGroupTitle: "그룹 삭제 (프레임은 미분류로 이동)",
+      emptyUngrouped: "미분류 프레임이 없습니다. 파일을 불러오거나 다른 그룹에서 프레임을 옮겨오세요.",
+      emptyGroup: "프레임이 비어 있습니다. 프레임을 선택하고 '선택한 프레임을 여기로'를 누르거나 카드를 끌어다 놓으세요.",
+      countsSummary: function (total, sel, grps) {
+        return "전체 " + total + "개 · 선택 " + sel + "개 · 그룹 " + grps + "개";
+      },
+      itemUnit: function (n) { return n + "개"; },
+      undoneMsg: "이전 작업으로 되돌렸습니다.",
+      noImageOrXml: "PNG 이미지 또는 XML 파일을 선택하세요.",
+      missingPairPng: function (xmlName) {
+        return xmlName + "에 대응하는 PNG 이미지를 함께 선택해 주세요.";
+      },
+      xmlParseErr: function (xmlName) {
+        return xmlName + " 파싱 중 오류가 발생했습니다.";
+      },
+      readFileErr: function (name) {
+        return name + " 을(를) 읽을 수 없습니다.";
+      },
+      loadedFrames: function (n) {
+        return n + "개의 프레임을 불러왔습니다.";
+      },
+      enterGroupName: "그룹 이름을 입력하세요.",
+      createdAndMoved: function (name, n) {
+        return "'" + name + "' 그룹에 " + n + "개 프레임을 배치했습니다.";
+      },
+      createdGroup: function (name) {
+        return "'" + name + "' 그룹을 만들었습니다.";
+      },
+      selectFramesToMove: "이동할 프레임을 먼저 선택하세요.",
+      movedFrames: function (n, targetName) {
+        return n + "개 프레임을 '" + targetName + "'(으)로 이동했습니다.";
+      },
+      renamedGroup: function (next) {
+        return "그룹 이름을 '" + next + "'(으)로 변경했습니다.";
+      },
+      deletedGroup: function (name, movedCnt) {
+        return "'" + name + "' 그룹을 삭제했습니다." + (movedCnt ? " (프레임 " + movedCnt + "개는 미분류로 이동)" : "");
+      },
+      selectFramesToDelete: "삭제할 프레임을 선택하세요.",
+      deletedFrames: function (n) {
+        return n + "개 프레임을 삭제했습니다.";
+      },
+      noFramesToSave: "저장할 프레임이 없습니다.",
+      noZipLib: "ZIP 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.",
+      noFramesToPlay: "재생할 프레임이 없습니다.",
+      loadFramesFirst: "먼저 프레임을 불러오세요.",
+      packing: "패킹 중…",
+      packOverflow: function (max) {
+        return "최대 크기 " + max + "px 안에 모든 프레임이 들어가지 않습니다. 최대 크기를 늘려 주세요.";
+      },
+      canvasLimitErr: "결과 크기가 브라우저 한계를 넘었습니다.",
+      packStats: function (w, h, total, removed, pct) {
+        return "결과: " + w + "×" + h + " px · 프레임 " + total + "개" + (removed ? " (중복 " + removed + "개 제거)" : "") + " · 공간 사용률 " + pct + "%";
+      },
+      packDone: "패킹 완료.",
+      savedFile: function (name) {
+        return "저장했습니다: " + name;
+      }
+    },
+    en: {
+      appTitle: "Sparrow Atlas Packer",
+      appSub: "PNG Frames & Atlas (PNG + XML) → Sparrow (Starling) Sheet Packer",
+      undo: "Undo",
+      switchToLight: "Light",
+      switchToDark: "Dark",
+      secImport: "Import Frames",
+      dropText: "Drag & drop PNG frames or an atlas (PNG + XML) here, or",
+      chooseFiles: "Choose Files",
+      autoGroupApply: "Auto-Group",
+      autoGroupKeep: "Keep Unclassified",
+      autoGroupDetected: function (ruleCnt, frameCnt) {
+        return "Detected " + ruleCnt + " naming pattern(s) (" + frameCnt + " frames). Group them automatically?";
+      },
+      autoGroupDone: function (grpCnt, frameCnt) {
+        return "Grouped " + frameCnt + " frame(s) into " + grpCnt + " group(s).";
+      },
+      autoGroupKept: "Kept imported frames in Unclassified.",
+      secStrips: "Animation Group Strips",
+      selAll: "Select All",
+      selNone: "Deselect All",
+      selInv: "Invert Selection",
+      selDel: "Delete Selected",
+      mvPrev: "◀ Move Left",
+      mvNext: "Move Right ▶",
+      savePngSeq: "Save PNG Sequence",
+      newGroupLabel: "New Group Name",
+      newGroupPh: "e.g. idle, down, up",
+      createGroup: "Create Group",
+      frameScale: "Frame Scale",
+      stripHelp: "Select frames, type a group name, and press Enter to create a group. Drag cards to reorder or move across strips—order inside a group sets its frame number.",
+      secPreview: "Animation Preview",
+      targetGroup: "Group",
+      loop: "Loop",
+      play: "Play",
+      stop: "Stop",
+      animEmpty: "Click '▶ Play' on a strip header or pick a group to preview.",
+      secPack: "Packing Settings",
+      atlasName: "Atlas Name",
+      gap: "Gap",
+      border: "Border",
+      maxSize: "Max Size",
+      noLimit: "Unlimited",
+      potSize: "Power of 2",
+      trim: "Trim Alpha",
+      dedup: "Deduplicate",
+      runPack: "Pack Atlas",
+      secResult: "Packing Result",
+      downloadZip: "Download ZIP",
+      notPacked: "Not packed yet.",
+      xmlPlaceholder: "XML preview",
+      ungroupedName: "Unclassified",
+      groupBadge: "Group",
+      playStrip: "▶ Play",
+      stopStrip: "■ Stop",
+      moveSelectedHere: "Move Selected Here",
+      deleteGroup: "Delete",
+      renameTitle: "Click to rename group",
+      deleteGroupTitle: "Delete group (frames move to Unclassified)",
+      emptyUngrouped: "No unclassified frames. Import files or move frames from a group.",
+      emptyGroup: "This group is empty. Select frames and click 'Move Selected Here' or drag cards here.",
+      countsSummary: function (total, sel, grps) {
+        return "Total " + total + " · Selected " + sel + " · Groups " + grps;
+      },
+      itemUnit: function (n) { return n + (n === 1 ? " frame" : " frames"); },
+      undoneMsg: "Reverted to previous state.",
+      noImageOrXml: "Please choose PNG images or XML files.",
+      missingPairPng: function (xmlName) {
+        return "Please include the matching PNG image for " + xmlName + ".";
+      },
+      xmlParseErr: function (xmlName) {
+        return "Failed to parse " + xmlName + ".";
+      },
+      readFileErr: function (name) {
+        return "Could not read " + name + ".";
+      },
+      loadedFrames: function (n) {
+        return "Loaded " + n + " frame(s).";
+      },
+      enterGroupName: "Please enter a group name.",
+      createdAndMoved: function (name, n) {
+        return "Placed " + n + " frame(s) into '" + name + "'.";
+      },
+      createdGroup: function (name) {
+        return "Created group '" + name + "'.";
+      },
+      selectFramesToMove: "Select frames to move first.",
+      movedFrames: function (n, targetName) {
+        return "Moved " + n + " frame(s) to '" + targetName + "'.";
+      },
+      renamedGroup: function (next) {
+        return "Renamed group to '" + next + "'.";
+      },
+      deletedGroup: function (name, movedCnt) {
+        return "Deleted group '" + name + "'" + (movedCnt ? " (" + movedCnt + " frame(s) moved to Unclassified)" : "") + ".";
+      },
+      selectFramesToDelete: "Select frames to delete.",
+      deletedFrames: function (n) {
+        return "Deleted " + n + " frame(s).";
+      },
+      noFramesToSave: "No frames available to save.",
+      noZipLib: "Could not load JSZip. Please check your network connection.",
+      noFramesToPlay: "No frames to play in this group.",
+      loadFramesFirst: "Import frames first.",
+      packing: "Packing…",
+      packOverflow: function (max) {
+        return "Frames do not fit within max size " + max + "px. Increase the max size.";
+      },
+      canvasLimitErr: "Resulting canvas exceeds browser limits.",
+      packStats: function (w, h, total, removed, pct) {
+        return "Result: " + w + "×" + h + " px · " + total + " frame(s)" + (removed ? " (" + removed + " dupes removed)" : "") + " · Occupancy " + pct + "%";
+      },
+      packDone: "Packing complete.",
+      savedFile: function (name) {
+        return "Saved: " + name;
+      }
+    }
+  };
+
+  function detectInitialLang() {
+    try {
+      var saved = localStorage.getItem("sparrow_packer_lang");
+      if (saved === "ko" || saved === "en") return saved;
+    } catch (e) {}
+    var nav = (navigator.language || "ko").toLowerCase();
+    return nav.indexOf("en") === 0 ? "en" : "ko";
+  }
+
+  function detectInitialTheme() {
+    try {
+      var saved = localStorage.getItem("sparrow_packer_theme");
+      if (saved === "light" || saved === "dark") return saved;
+    } catch (e) {}
+    return "dark";
+  }
+
+  var currentLang = detectInitialLang();
+  var currentTheme = detectInitialTheme();
+
+  function t(key) {
+    var dict = I18N[currentLang] || I18N.ko;
+    var val = dict[key];
+    if (typeof val === "function") {
+      return val.apply(null, Array.prototype.slice.call(arguments, 1));
+    }
+    return val !== undefined ? val : key;
+  }
+
+  function applyTheme(theme) {
+    currentTheme = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", currentTheme);
+    try { localStorage.setItem("sparrow_packer_theme", currentTheme); } catch (e) {}
+    $("themeIcon").textContent = currentTheme === "dark" ? "☀" : "☾";
+    $("themeLabel").textContent = currentTheme === "dark" ? t("switchToLight") : t("switchToDark");
+  }
+
+  function applyLanguage(lang) {
+    currentLang = lang === "en" ? "en" : "ko";
+    document.documentElement.lang = currentLang;
+    try { localStorage.setItem("sparrow_packer_lang", currentLang); } catch (e) {}
+
+    $("langKo").classList.toggle("active", currentLang === "ko");
+    $("langEn").classList.toggle("active", currentLang === "en");
+
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      el.textContent = t(key);
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-placeholder");
+      el.placeholder = t(key);
+    });
+
+    applyTheme(currentTheme);
+    $("playToggleBtn").textContent = animState.playing ? t("stop") : t("play");
+
+    if (pendingAutoGroup) {
+      $("agTitle").textContent = t("autoGroupDetected", pendingAutoGroup.plan.size, pendingAutoGroup.totalMatched);
+      var chips = $("agTags").querySelectorAll(".ag-chip em");
+      var idx = 0;
+      pendingAutoGroup.plan.forEach(function (ids) {
+        if (chips[idx]) chips[idx].textContent = t("itemUnit", ids.length);
+        idx++;
+      });
+    }
+
+    render();
+    drawAnimFrame();
+  }
+
+  $("langKo").onclick = function () { applyLanguage("ko"); };
+  $("langEn").onclick = function () { applyLanguage("en"); };
+  $("themeBtn").onclick = function () { applyTheme(currentTheme === "dark" ? "light" : "dark"); };
+
+  // =========================================================
+  // 상태 및 Undo 히스토리 관리
+  // =========================================================
+  var ungrouped = [];
+  var groups = [];
+  var uid = 0;
+  var gid = 0;
+  var lastAnchor = null;
+  var result = null;
+
+  var historyStack = [];
+  var MAX_HISTORY = 40;
+
+  function cloneState() {
+    return {
+      ungrouped: ungrouped.map(function (f) { return Object.assign({}, f); }),
+      groups: groups.map(function (g) {
+        return {
+          id: g.id,
+          name: g.name,
+          frames: g.frames.map(function (f) { return Object.assign({}, f); })
+        };
+      })
+    };
+  }
+
+  function pushHistory() {
+    historyStack.push(cloneState());
+    if (historyStack.length > MAX_HISTORY) historyStack.shift();
+    updateUndoUI();
+  }
+
+  function undo() {
+    if (!historyStack.length) return;
+    var prev = historyStack.pop();
+    ungrouped = prev.ungrouped;
+    groups = prev.groups;
+    lastAnchor = null;
+    updateUndoUI();
+    render();
+    msg(t("undoneMsg"));
+  }
+
+  function updateUndoUI() {
+    $("undoBtn").disabled = historyStack.length === 0;
+    $("undoCnt").textContent = historyStack.length ? ("(" + historyStack.length + ")") : "";
+  }
+
+  function msg(text, isErr) {
+    var el = $("msg");
+    el.textContent = text || "";
+    el.className = "status-msg" + (isErr ? " err" : "");
+  }
+
+  function naturalSort(a, b) {
+    return a.localeCompare(b, undefined, { numeric: true });
+  }
+
+  // =========================================================
+  // PNG 시퀀스 이름 규칙 감지 및 자동 그룹화 제안
+  // =========================================================
+  var pendingAutoGroup = null;
+
+  function extractSequencePrefix(baseName) {
+    var m = baseName.match(/^(.*?)(?:[\s_-]*\(\d+\)|[\s_-]+\d+|\d+)$/);
+    if (!m) return null;
+    var prefix = m[1].replace(/[\s_-]+$/, "").trim();
+    return prefix.length ? prefix : null;
+  }
+
+  function detectNamingRules(addedFrames) {
+    var buckets = new Map();
+    addedFrames.forEach(function (f) {
+      var pfx = extractSequencePrefix(f.origName);
+      if (!pfx) return;
+      if (!buckets.has(pfx)) buckets.set(pfx, []);
+      buckets.get(pfx).push(f.id);
+    });
+
+    var validPlan = new Map();
+    var totalMatched = 0;
+    buckets.forEach(function (ids, pfx) {
+      if (ids.length >= 2) {
+        validPlan.set(pfx, ids);
+        totalMatched += ids.length;
+      }
+    });
+
+    if (!validPlan.size) return null;
+    return { plan: validPlan, totalMatched: totalMatched };
+  }
+
+  function showAutoGroupBanner(detected) {
+    pendingAutoGroup = detected;
+    var banner = $("autoGrpBanner");
+    var tags = $("agTags");
+    tags.textContent = "";
+
+    detected.plan.forEach(function (ids, name) {
+      var chip = document.createElement("span");
+      chip.className = "ag-chip";
+      chip.textContent = name;
+      var cnt = document.createElement("em");
+      cnt.textContent = t("itemUnit", ids.length);
+      chip.appendChild(cnt);
+      tags.appendChild(chip);
+    });
+
+    $("agTitle").textContent = t("autoGroupDetected", detected.plan.size, detected.totalMatched);
+    banner.classList.add("show");
+  }
+
+  function hideAutoGroupBanner() {
+    pendingAutoGroup = null;
+    $("autoGrpBanner").classList.remove("show");
+    $("agTags").textContent = "";
+  }
+
+  $("agAcceptBtn").onclick = function () {
+    if (!pendingAutoGroup) return;
+    var plan = pendingAutoGroup.plan;
+    var frameMap = new Map();
+    allFrames().forEach(function (f) { frameMap.set(f.id, f); });
+
+    var validEntries = [];
+    var idsToMove = new Set();
+    plan.forEach(function (ids, gName) {
+      var existing = ids.map(function (id) { return frameMap.get(id); }).filter(Boolean);
+      if (existing.length) {
+        validEntries.push({ name: gName, frames: existing });
+        existing.forEach(function (f) { idsToMove.add(f.id); });
+      }
+    });
+
+    if (!validEntries.length) {
+      hideAutoGroupBanner();
+      return;
+    }
+
+    pushHistory();
+    removeFramesByIds(idsToMove);
+
+    validEntries.forEach(function (entry) {
+      var grp = groups.find(function (g) { return g.name === entry.name; });
+      if (!grp) {
+        grp = { id: "g_" + (++gid), name: entry.name, frames: [] };
+        groups.push(grp);
+      }
+      entry.frames.sort(function (a, b) { return naturalSort(a.file, b.file); });
+      entry.frames.forEach(function (f) {
+        f.sel = false;
+        grp.frames.push(f);
+      });
+    });
+
+    lastAnchor = null;
+    hideAutoGroupBanner();
+    render();
+    msg(t("autoGroupDone", validEntries.length, idsToMove.size));
+  };
+
+  $("agDismissBtn").onclick = function () {
+    hideAutoGroupBanner();
+    msg(t("autoGroupKept"));
+  };
+
+  // =========================================================
+  // 프레임 조회, 번호 포맷, 파일 불러오기
+  // =========================================================
+  function allFrames() {
+    var arr = ungrouped.slice();
+    groups.forEach(function (g) { arr = arr.concat(g.frames); });
+    return arr;
+  }
+
+  function selectedFrames() {
+    return allFrames().filter(function (f) { return f.sel; });
+  }
+
+  function getContainer(cid) {
+    if (cid === "ungrouped") {
+      return { id: "ungrouped", name: t("ungroupedName"), frames: ungrouped };
+    }
+    return groups.find(function (g) { return g.id === cid; }) || null;
+  }
+
+  function padNum(idx) {
+    return String(idx).padStart(4, "0");
+  }
+
+  function frameOutputName(containerName, idx, isUngrouped, origName) {
+    if (isUngrouped) {
+      return origName || ("frame" + padNum(idx));
+    }
+    return containerName + padNum(idx);
+  }
+
+  async function addFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList);
+    if (!files.length) return;
+
+    var xmlFiles = files.filter(function (f) {
+      return /\.xml$/i.test(f.name) || f.type === "text/xml" || f.type === "application/xml";
+    });
+    var imgFiles = files.filter(function (f) {
+      return /^image\//.test(f.type) || /\.png$/i.test(f.name);
+    });
+
+    if (!xmlFiles.length && !imgFiles.length) {
+      msg(t("noImageOrXml"), true);
+      return;
+    }
+
+    pushHistory();
+    var addedCount = 0;
+    var usedImgNames = new Set();
+
+    // 1) XML + PNG 아틀라스 불러오기
+    for (var x = 0; x < xmlFiles.length; x++) {
+      var xf = xmlFiles[x];
+      try {
+        var xmlText = await xf.text();
+        var doc = new DOMParser().parseFromString(xmlText, "application/xml");
+        var ta = doc.querySelector("TextureAtlas");
+        if (!ta) continue;
+
+        var imgPath = (ta.getAttribute("imagePath") || "").split(/[\\/]/).pop();
+        var baseXml = xf.name.replace(/\.xml$/i, "");
+        var matchedImg = imgFiles.find(function (im) { return im.name.toLowerCase() === imgPath.toLowerCase(); })
+          || imgFiles.find(function (im) { return im.name.replace(/\.[^.]+$/, "").toLowerCase() === baseXml.toLowerCase(); });
+
+        if (!matchedImg) {
+          msg(t("missingPairPng", xf.name), true);
+          continue;
+        }
+        usedImgNames.add(matchedImg.name);
+        var sheetBmp = await createImageBitmap(matchedImg);
+        var subs = Array.prototype.slice.call(doc.querySelectorAll("SubTexture"));
+
+        for (var s = 0; s < subs.length; s++) {
+          var st = subs[s];
+          var rawName = st.getAttribute("name") || ("sub_" + s);
+          var sx = parseInt(st.getAttribute("x") || "0", 10);
+          var sy = parseInt(st.getAttribute("y") || "0", 10);
+          var sw = parseInt(st.getAttribute("width") || "1", 10);
+          var sh = parseInt(st.getAttribute("height") || "1", 10);
+          var fx = parseInt(st.getAttribute("frameX") || "0", 10);
+          var fy = parseInt(st.getAttribute("frameY") || "0", 10);
+          var fw = parseInt(st.getAttribute("frameWidth") || String(sw), 10);
+          var fh = parseInt(st.getAttribute("frameHeight") || String(sh), 10);
+
+          var cv = document.createElement("canvas");
+          cv.width = Math.max(1, fw);
+          cv.height = Math.max(1, fh);
+          var ctx = cv.getContext("2d");
+          ctx.drawImage(sheetBmp, sx, sy, sw, sh, -fx, -fy, sw, sh);
+          var frameBmp = await createImageBitmap(cv);
+
+          var m = rawName.match(/^(.*?)(\d+)$/);
+          var frameObj = {
+            id: ++uid,
+            file: matchedImg.name,
+            bmp: frameBmp,
+            w: cv.width,
+            h: cv.height,
+            origName: rawName,
+            sel: false,
+            tr: null
+          };
+          if (m && m[1].trim()) {
+            var gName = m[1];
+            var grp = groups.find(function (g) { return g.name === gName; });
+            if (!grp) {
+              grp = { id: "g_" + (++gid), name: gName, frames: [] };
+              groups.push(grp);
+            }
+            grp.frames.push(frameObj);
+          } else {
+            ungrouped.push(frameObj);
+          }
+          addedCount++;
+        }
+      } catch (err) {
+        msg(t("xmlParseErr", xf.name), true);
+      }
+    }
+
+    // 2) 개별 PNG 시퀀스 불러오기 -> 미분류 스트립
+    var standaloneImgs = imgFiles.filter(function (im) { return !usedImgNames.has(im.name); });
+    standaloneImgs.sort(function (a, b) { return naturalSort(a.name, b.name); });
+    var newlyAddedStandalone = [];
+
+    for (var i = 0; i < standaloneImgs.length; i++) {
+      var f = standaloneImgs[i];
+      try {
+        var bmp = await createImageBitmap(f);
+        var base = f.name.replace(/\.[^.]+$/, "");
+        var frameObj = {
+          id: ++uid,
+          file: f.name,
+          bmp: bmp,
+          w: bmp.width,
+          h: bmp.height,
+          origName: base,
+          sel: false,
+          tr: null
+        };
+        ungrouped.push(frameObj);
+        newlyAddedStandalone.push(frameObj);
+        addedCount++;
+      } catch (e) {
+        msg(t("readFileErr", f.name), true);
+      }
+    }
+
+    if (!addedCount && historyStack.length) {
+      historyStack.pop();
+      updateUndoUI();
+    } else if (addedCount) {
+      msg(t("loadedFrames", addedCount));
+    }
+
+    if (newlyAddedStandalone.length >= 2) {
+      var detected = detectNamingRules(newlyAddedStandalone);
+      if (detected) {
+        showAutoGroupBanner(detected);
+      } else {
+        hideAutoGroupBanner();
+      }
+    }
+
+    render();
+  }
+
+  // =========================================================
+  // 그룹 생성, 이름 변경, 삭제, 프레임 이동
+  // =========================================================
+  function createGroup(rawName) {
+    var name = (rawName || "").trim();
+    if (!name) {
+      msg(t("enterGroupName"), true);
+      $("newGrpName").focus();
+      return;
+    }
+    var sel = selectedFrames();
+    pushHistory();
+
+    var targetGrp = groups.find(function (g) { return g.name === name; });
+    if (!targetGrp) {
+      targetGrp = { id: "g_" + (++gid), name: name, frames: [] };
+      groups.push(targetGrp);
+    }
+
+    if (sel.length) {
+      removeFramesByIds(new Set(sel.map(function (f) { return f.id; })));
+      sel.forEach(function (f) {
+        f.sel = false;
+        targetGrp.frames.push(f);
+      });
+      lastAnchor = null;
+      msg(t("createdAndMoved", name, sel.length));
+    } else {
+      msg(t("createdGroup", name));
+    }
+
+    $("newGrpName").value = "";
+    render();
+  }
+
+  function removeFramesByIds(idSet) {
+    ungrouped = ungrouped.filter(function (f) { return !idSet.has(f.id); });
+    groups.forEach(function (g) {
+      g.frames = g.frames.filter(function (f) { return !idSet.has(f.id); });
+    });
+  }
+
+  function moveSelectedTo(targetCid) {
+    var sel = selectedFrames();
+    if (!sel.length) {
+      msg(t("selectFramesToMove"), true);
+      return;
+    }
+    var target = getContainer(targetCid);
+    if (!target) return;
+
+    pushHistory();
+    removeFramesByIds(new Set(sel.map(function (f) { return f.id; })));
+    sel.forEach(function (f) {
+      f.sel = false;
+      target.frames.push(f);
+    });
+    lastAnchor = null;
+    render();
+    msg(t("movedFrames", sel.length, target.name));
+  }
+
+  function startRenameGroup(groupId, nameEl) {
+    var grp = groups.find(function (g) { return g.id === groupId; });
+    if (!grp) return;
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.className = "strip-rename-input";
+    inp.value = grp.name;
+    nameEl.replaceWith(inp);
+    inp.focus();
+    inp.select();
+
+    var done = false;
+    function commit() {
+      if (done) return;
+      done = true;
+      var next = inp.value.trim();
+      if (next && next !== grp.name) {
+        pushHistory();
+        grp.name = next;
+        msg(t("renamedGroup", next));
+      }
+      render();
+    }
+    inp.addEventListener("blur", commit);
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); commit(); }
+      if (e.key === "Escape") { done = true; render(); }
+    });
+  }
+
+  function deleteGroup(groupId) {
+    var idx = groups.findIndex(function (g) { return g.id === groupId; });
+    if (idx < 0) return;
+    pushHistory();
+    var grp = groups[idx];
+    var movedCnt = grp.frames.length;
+    if (movedCnt) {
+      ungrouped = ungrouped.concat(grp.frames);
+    }
+    groups.splice(idx, 1);
+    if (animState.targetId === groupId) stopAnim();
+    render();
+    msg(t("deletedGroup", grp.name, movedCnt));
+  }
+
+  // =========================================================
+  // 스트립 & 프레임 카드 렌더링 + 드래그 앤 드롭
+  // =========================================================
+  var pointerDragSel = null;
+  var dndState = null;
+
+  function render() {
+    var wrap = $("strips");
+    wrap.textContent = "";
+
+    var selCount = selectedFrames().length;
+    var totalCount = allFrames().length;
+    $("cnt").textContent = t("countsSummary", totalCount, selCount, groups.length);
+
+    wrap.appendChild(buildStripElement({
+      id: "ungrouped",
+      name: t("ungroupedName"),
+      frames: ungrouped,
+      isUngrouped: true
+    }, selCount));
+
+    groups.forEach(function (g) {
+      wrap.appendChild(buildStripElement({
+        id: g.id,
+        name: g.name,
+        frames: g.frames,
+        isUngrouped: false
+      }, selCount));
+    });
+
+    syncAnimTargetSelect();
+  }
+
+  function buildStripElement(info, globalSelCount) {
+    var strip = document.createElement("div");
+    strip.className = "strip" + (animState.playing && animState.targetId === info.id ? " playing-strip" : "");
+
+    strip.addEventListener("dragover", function (e) {
+      if (!dndState) return;
+      e.preventDefault();
+      strip.classList.add("strip-drop-target");
+    });
+
+    strip.addEventListener("dragleave", function (e) {
+      if (!strip.contains(e.relatedTarget)) {
+        strip.classList.remove("strip-drop-target");
+      }
+    });
+
+    strip.addEventListener("drop", function (e) {
+      if (!dndState) return;
+      e.preventDefault();
+      strip.classList.remove("strip-drop-target");
+      handleDropOnContainer(info.id, info.frames.length);
+    });
+
+    var hd = document.createElement("div");
+    hd.className = "strip-hd";
+
+    var left = document.createElement("div");
+    left.className = "strip-left";
+
+    var badge = document.createElement("span");
+    badge.className = "strip-tag" + (info.isUngrouped ? "" : " is-group");
+    badge.textContent = info.isUngrouped ? t("ungroupedName") : t("groupBadge");
+    left.appendChild(badge);
+
+    var nameEl = document.createElement("span");
+    nameEl.className = "strip-name" + (info.isUngrouped ? "" : " editable");
+    nameEl.textContent = info.name;
+    if (!info.isUngrouped) {
+      nameEl.title = t("renameTitle");
+      nameEl.onclick = function () { startRenameGroup(info.id, nameEl); };
+    }
+    left.appendChild(nameEl);
+
+    var cntEl = document.createElement("span");
+    cntEl.className = "strip-count mono";
+    cntEl.textContent = t("itemUnit", info.frames.length);
+    left.appendChild(cntEl);
+
+    hd.appendChild(left);
+
+    var acts = document.createElement("div");
+    acts.className = "strip-actions";
+
+    var isPlayingThis = animState.playing && animState.targetId === info.id;
+    var playBtn = document.createElement("button");
+    playBtn.className = "sm" + (isPlayingThis ? " pri" : "");
+    playBtn.type = "button";
+    playBtn.textContent = isPlayingThis ? t("stopStrip") : t("playStrip");
+    playBtn.disabled = info.frames.length === 0;
+    playBtn.onclick = function () {
+      if (isPlayingThis) stopAnim();
+      else startAnim(info.id);
+    };
+    acts.appendChild(playBtn);
+
+    var moveHereBtn = document.createElement("button");
+    moveHereBtn.className = "sm";
+    moveHereBtn.type = "button";
+    moveHereBtn.dataset.moveHere = "1";
+    moveHereBtn.textContent = t("moveSelectedHere");
+    moveHereBtn.disabled = globalSelCount === 0;
+    moveHereBtn.onclick = function () { moveSelectedTo(info.id); };
+    acts.appendChild(moveHereBtn);
+
+    if (!info.isUngrouped) {
+      var delBtn = document.createElement("button");
+      delBtn.className = "sm dng";
+      delBtn.type = "button";
+      delBtn.textContent = t("deleteGroup");
+      delBtn.title = t("deleteGroupTitle");
+      delBtn.onclick = function () { deleteGroup(info.id); };
+      acts.appendChild(delBtn);
+    }
+
+    hd.appendChild(acts);
+    strip.appendChild(hd);
+
+    var track = document.createElement("div");
+    track.className = "strip-track";
+
+    if (!info.frames.length) {
+      var empty = document.createElement("div");
+      empty.className = "strip-empty";
+      empty.textContent = info.isUngrouped ? t("emptyUngrouped") : t("emptyGroup");
+      track.appendChild(empty);
+    } else {
+      info.frames.forEach(function (f, idx) {
+        track.appendChild(buildFrameCard(f, idx, info));
+      });
+    }
+
+    strip.appendChild(track);
+    return strip;
+  }
+
+  function buildFrameCard(f, idx, containerInfo) {
+    var card = document.createElement("div");
+    card.className = "frame-card" + (f.sel ? " selected" : "");
+    card.style.width = "104px";
+    card.style.flexBasis = "104px";
+    card.draggable = true;
+
+    var idxBadge = document.createElement("div");
+    idxBadge.className = "frame-idx mono";
+    idxBadge.textContent = "#" + String(idx).padStart(2, "0");
+    card.appendChild(idxBadge);
+
+    var thumb = document.createElement("div");
+    thumb.className = "frame-thumb";
+    thumb.style.height = "60px";
+    var cv = document.createElement("canvas");
+    var scale = Math.min(1, 86 / f.w, 56 / f.h);
+    cv.width = Math.max(1, Math.round(f.w * scale));
+    cv.height = Math.max(1, Math.round(f.h * scale));
+    cv.getContext("2d").drawImage(f.bmp, 0, 0, cv.width, cv.height);
+    thumb.appendChild(cv);
+    card.appendChild(thumb);
+
+    var outName = frameOutputName(containerInfo.name, idx, containerInfo.isUngrouped, f.origName);
+    var nm = document.createElement("div");
+    nm.className = "frame-out-name";
+    nm.textContent = outName;
+    nm.title = outName;
+    card.appendChild(nm);
+
+    var meta = document.createElement("div");
+    meta.className = "frame-meta mono";
+    meta.textContent = f.w + "×" + f.h;
+    meta.title = f.file + " (" + f.w + "×" + f.h + ")";
+    card.appendChild(meta);
+
+    card.addEventListener("pointerdown", function (ev) {
+      if (ev.button !== 0) return;
+      if (ev.shiftKey && lastAnchor && lastAnchor.containerId === containerInfo.id) {
+        var a = Math.min(lastAnchor.index, idx);
+        var b = Math.max(lastAnchor.index, idx);
+        for (var k = a; k <= b; k++) containerInfo.frames[k].sel = true;
+        lastAnchor = { containerId: containerInfo.id, index: idx };
+        render();
+        return;
+      }
+      pointerDragSel = !f.sel;
+      f.sel = pointerDragSel;
+      lastAnchor = { containerId: containerInfo.id, index: idx };
+      card.classList.toggle("selected", f.sel);
+      updateSelectionSummary();
+    });
+
+    card.addEventListener("pointerenter", function (ev) {
+      if (pointerDragSel !== null && ev.buttons === 1 && !dndState) {
+        f.sel = pointerDragSel;
+        lastAnchor = { containerId: containerInfo.id, index: idx };
+        card.classList.toggle("selected", f.sel);
+        updateSelectionSummary();
+      }
+    });
+
+    card.addEventListener("dragstart", function (e) {
+      pointerDragSel = null;
+      if (!f.sel) {
+        allFrames().forEach(function (item) { item.sel = false; });
+        f.sel = true;
+      }
+      dndState = { srcCid: containerInfo.id, frameId: f.id };
+      card.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(f.id));
+    });
+
+    card.addEventListener("dragend", function () {
+      dndState = null;
+      card.classList.remove("dragging");
+      document.querySelectorAll(".drop-before,.drop-after,.strip-drop-target").forEach(function (el) {
+        el.classList.remove("drop-before", "drop-after", "strip-drop-target");
+      });
+    });
+
+    card.addEventListener("dragover", function (e) {
+      if (!dndState) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var rect = card.getBoundingClientRect();
+      var isAfter = (e.clientX - rect.left) > rect.width / 2;
+      card.classList.toggle("drop-before", !isAfter);
+      card.classList.toggle("drop-after", isAfter);
+    });
+
+    card.addEventListener("dragleave", function () {
+      card.classList.remove("drop-before", "drop-after");
+    });
+
+    card.addEventListener("drop", function (e) {
+      if (!dndState) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var rect = card.getBoundingClientRect();
+      var isAfter = (e.clientX - rect.left) > rect.width / 2;
+      card.classList.remove("drop-before", "drop-after");
+      handleDropOnContainer(containerInfo.id, idx + (isAfter ? 1 : 0));
+    });
+
+    return card;
+  }
+
+  document.addEventListener("pointerup", function () {
+    if (pointerDragSel !== null) {
+      pointerDragSel = null;
+      render();
+    }
+  });
+
+  function updateSelectionSummary() {
+    var selCount = selectedFrames().length;
+    var totalCount = allFrames().length;
+    $("cnt").textContent = t("countsSummary", totalCount, selCount, groups.length);
+    document.querySelectorAll('button[data-move-here="1"]').forEach(function (btn) {
+      btn.disabled = selCount === 0;
+    });
+  }
+
+  function handleDropOnContainer(targetCid, insertIndex) {
+    if (!dndState) return;
+    var target = getContainer(targetCid);
+    if (!target) return;
+
+    var moving = selectedFrames();
+    if (!moving.length) return;
+
+    pushHistory();
+    var movingIds = new Set(moving.map(function (f) { return f.id; }));
+
+    var adjustedIndex = insertIndex;
+    for (var i = 0; i < insertIndex && i < target.frames.length; i++) {
+      if (movingIds.has(target.frames[i].id)) adjustedIndex--;
+    }
+
+    removeFramesByIds(movingIds);
+    adjustedIndex = Math.max(0, Math.min(target.frames.length, adjustedIndex));
+    Array.prototype.splice.apply(target.frames, [adjustedIndex, 0].concat(moving));
+
+    dndState = null;
+    render();
+  }
+
+  // =========================================================
+  // 툴바 / 단축키 / 파일 이벤트
+  // =========================================================
+  $("all").onclick = function () { allFrames().forEach(function (f) { f.sel = true; }); render(); };
+  $("none").onclick = function () { allFrames().forEach(function (f) { f.sel = false; }); lastAnchor = null; render(); };
+  $("inv").onclick = function () { allFrames().forEach(function (f) { f.sel = !f.sel; }); render(); };
+
+  $("del").onclick = function () {
+    var sel = selectedFrames();
+    if (!sel.length) { msg(t("selectFramesToDelete"), true); return; }
+    pushHistory();
+    removeFramesByIds(new Set(sel.map(function (f) { return f.id; })));
+    lastAnchor = null;
+    render();
+    msg(t("deletedFrames", sel.length));
+  };
+
+  $("mvLeft").onclick = function () {
+    if (!selectedFrames().length) return;
+    pushHistory();
+    var moved = false;
+    [ungrouped].concat(groups.map(function (g) { return g.frames; })).forEach(function (arr) {
+      for (var i = 1; i < arr.length; i++) {
+        if (arr[i].sel && !arr[i - 1].sel) {
+          var tmp = arr[i]; arr[i] = arr[i - 1]; arr[i - 1] = tmp; moved = true;
+        }
+      }
+    });
+    if (!moved) { historyStack.pop(); updateUndoUI(); }
+    render();
+  };
+
+  $("mvRight").onclick = function () {
+    if (!selectedFrames().length) return;
+    pushHistory();
+    var moved = false;
+    [ungrouped].concat(groups.map(function (g) { return g.frames; })).forEach(function (arr) {
+      for (var i = arr.length - 2; i >= 0; i--) {
+        if (arr[i].sel && !arr[i + 1].sel) {
+          var tmp = arr[i]; arr[i] = arr[i + 1]; arr[i + 1] = tmp; moved = true;
+        }
+      }
+    });
+    if (!moved) { historyStack.pop(); updateUndoUI(); }
+    render();
+  };
+
+  $("pngSeqBtn").onclick = async function () {
+    var targets = selectedFrames();
+    if (!targets.length) targets = allFrames();
+    if (!targets.length) { msg(t("noFramesToSave"), true); return; }
+    if (!window.JSZip) { msg(t("noZipLib"), true); return; }
+
+    var selSet = new Set(targets.map(function (f) { return f.id; }));
+    var zip = new JSZip();
+
+    async function addContainerToZip(arr, name, isUngrouped) {
+      for (var i = 0; i < arr.length; i++) {
+        var f = arr[i];
+        if (!selSet.has(f.id)) continue;
+        var c = document.createElement("canvas");
+        c.width = f.w;
+        c.height = f.h;
+        c.getContext("2d").drawImage(f.bmp, 0, 0);
+        var blob = await new Promise(function (r) { c.toBlob(r, "image/png"); });
+        zip.file(frameOutputName(name, i, isUngrouped, f.origName) + ".png", blob);
+      }
+    }
+
+    await addContainerToZip(ungrouped, t("ungroupedName"), true);
+    for (var g = 0; g < groups.length; g++) {
+      await addContainerToZip(groups[g].frames, groups[g].name, false);
+    }
+    saveFile("frames_sequence.zip", await zip.generateAsync({ type: "blob" }));
+  };
+
+  $("createGrpBtn").onclick = function () { createGroup($("newGrpName").value); };
+  $("frameScale").addEventListener("change", function () {
+    var value = Number(this.value);
+    if (!Number.isFinite(value)) value = 1;
+    value = Math.max(0.25, Math.min(2, value));
+    value = Math.round(value / 0.05) * 0.05;
+    this.value = value.toFixed(2).replace(/0+$/, "").replace(/\.$/, ".0");
+  });
+  $("newGrpName").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      createGroup($("newGrpName").value);
+    }
+  });
+
+  $("undoBtn").onclick = undo;
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      var tag = (document.activeElement && document.activeElement.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      undo();
+    }
+  });
+
+  $("addBtn").onclick = function () { $("file").click(); };
+  $("file").onchange = function (e) { addFiles(e.target.files); e.target.value = ""; };
+  var dropEl = $("drop");
+  ["dragenter", "dragover"].forEach(function (evName) {
+    dropEl.addEventListener(evName, function (e) { e.preventDefault(); dropEl.classList.add("drag-over"); });
+  });
+  ["dragleave", "drop"].forEach(function (evName) {
+    dropEl.addEventListener(evName, function (e) { e.preventDefault(); dropEl.classList.remove("drag-over"); });
+  });
+  dropEl.addEventListener("drop", function (e) { addFiles(e.dataTransfer.files); });
+
+  // =========================================================
+  // 애니메이션 미리보기 재생기
+  // =========================================================
+  var animState = {
+    playing: false,
+    targetId: "ungrouped",
+    frameIdx: 0,
+    timer: null
+  };
+
+  function syncAnimTargetSelect() {
+    var sel = $("animTarget");
+    var prev = sel.value || animState.targetId;
+    sel.textContent = "";
+
+    var optU = document.createElement("option");
+    optU.value = "ungrouped";
+    optU.textContent = t("ungroupedName") + " (" + ungrouped.length + ")";
+    sel.appendChild(optU);
+
+    groups.forEach(function (g) {
+      var o = document.createElement("option");
+      o.value = g.id;
+      o.textContent = g.name + " (" + g.frames.length + ")";
+      sel.appendChild(o);
+    });
+
+    if (Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) {
+      sel.value = prev;
+    } else if (groups.length) {
+      sel.value = groups[0].id;
+    } else {
+      sel.value = "ungrouped";
+    }
+    animState.targetId = sel.value;
+    if (!animState.playing) drawAnimFrame();
+  }
+
+  function drawAnimFrame() {
+    var c = getContainer(animState.targetId);
+    var cv = $("animCv");
+    var empty = $("animEmpty");
+    var info = $("animInfo");
+
+    if (!c || !c.frames.length) {
+      cv.hidden = true;
+      empty.hidden = false;
+      info.textContent = "";
+      return;
+    }
+    if (animState.frameIdx >= c.frames.length) animState.frameIdx = 0;
+    var f = c.frames[animState.frameIdx];
+    cv.hidden = false;
+    empty.hidden = true;
+    cv.width = f.w;
+    cv.height = f.h;
+    var ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(f.bmp, 0, 0);
+
+    var outName = frameOutputName(c.name, animState.frameIdx, c.id === "ungrouped", f.origName);
+    info.textContent = (animState.frameIdx + 1) + " / " + c.frames.length + " · " + outName;
+  }
+
+  function startAnim(targetId) {
+    if (targetId) {
+      animState.targetId = targetId;
+      $("animTarget").value = targetId;
+    }
+    var c = getContainer(animState.targetId);
+    if (!c || !c.frames.length) {
+      msg(t("noFramesToPlay"), true);
+      return;
+    }
+    stopAnim(true);
+    animState.playing = true;
+    animState.frameIdx = 0;
+    $("playToggleBtn").textContent = t("stop");
+    render();
+    drawAnimFrame();
+
+    var fps = Math.max(1, Math.min(120, +$("fps").value || 24));
+    animState.timer = setInterval(function () {
+      var cur = getContainer(animState.targetId);
+      if (!cur || !cur.frames.length) { stopAnim(); return; }
+      if (animState.frameIdx + 1 < cur.frames.length) {
+        animState.frameIdx++;
+        drawAnimFrame();
+      } else if ($("loop").checked) {
+        animState.frameIdx = 0;
+        drawAnimFrame();
+      } else {
+        stopAnim();
+      }
+    }, Math.round(1000 / fps));
+  }
+
+  function stopAnim(silent) {
+    if (animState.timer) {
+      clearInterval(animState.timer);
+      animState.timer = null;
+    }
+    animState.playing = false;
+    $("playToggleBtn").textContent = t("play");
+    if (!silent) render();
+  }
+
+  $("animTarget").onchange = function () {
+    animState.targetId = this.value;
+    animState.frameIdx = 0;
+    if (animState.playing) startAnim(this.value);
+    else drawAnimFrame();
+  };
+  $("fps").onchange = function () {
+    if (animState.playing) startAnim(animState.targetId);
+  };
+  $("playToggleBtn").onclick = function () {
+    if (animState.playing) stopAnim();
+    else startAnim($("animTarget").value);
+  };
+
+  // =========================================================
+  // MaxRects 아틀라스 패커 & Sparrow XML 생성
+  // =========================================================
+  $("nolim").onchange = function () { $("max").disabled = this.checked; };
+
+  function trimOf(f, on) {
+    if (!on) return { x: 0, y: 0, w: f.w, h: f.h };
+    var c = document.createElement("canvas");
+    c.width = f.w;
+    c.height = f.h;
+    var x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(f.bmp, 0, 0);
+    var d = x.getImageData(0, 0, f.w, f.h).data;
+    var x0 = f.w, y0 = f.h, x1 = -1, y1 = -1;
+    for (var y = 0; y < f.h; y++) {
+      for (var xx = 0; xx < f.w; xx++) {
+        if (d[(y * f.w + xx) * 4 + 3] > 0) {
+          if (xx < x0) x0 = xx;
+          if (xx > x1) x1 = xx;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < 0) return { x: 0, y: 0, w: 1, h: 1 };
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+
+  function tryPack(items, W, H) {
+    var free = [{ x: 0, y: 0, w: W, h: H }], out = [];
+    for (var n = 0; n < items.length; n++) {
+      var it = items[n], best = null, bs = 1e9, bl = 1e9;
+      for (var i = 0; i < free.length; i++) {
+        var r = free[i];
+        if (it.w <= r.w && it.h <= r.h) {
+          var lw = r.w - it.w, lh = r.h - it.h;
+          var s = Math.min(lw, lh), l = Math.max(lw, lh);
+          if (s < bs || (s === bs && l < bl)) { bs = s; bl = l; best = { x: r.x, y: r.y }; }
+        }
+      }
+      if (!best) return null;
+      var p = { x: best.x, y: best.y, w: it.w, h: it.h }, nf = [];
+      for (var j = 0; j < free.length; j++) {
+        var q = free[j];
+        if (p.x >= q.x + q.w || p.x + p.w <= q.x || p.y >= q.y + q.h || p.y + p.h <= q.y) { nf.push(q); continue; }
+        if (p.y > q.y) nf.push({ x: q.x, y: q.y, w: q.w, h: p.y - q.y });
+        if (p.y + p.h < q.y + q.h) nf.push({ x: q.x, y: p.y + p.h, w: q.w, h: q.y + q.h - p.y - p.h });
+        if (p.x > q.x) nf.push({ x: q.x, y: q.y, w: p.x - q.x, h: q.h });
+        if (p.x + p.w < q.x + q.w) nf.push({ x: p.x + p.w, y: q.y, w: q.x + q.w - p.x - p.w, h: q.h });
+      }
+      free = nf.filter(function (a, ai) {
+        return !nf.some(function (b, bi) {
+          return bi !== ai && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h &&
+            (bi < ai || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h);
+        });
+      });
+      out.push({ it: it, x: p.x, y: p.y });
+    }
+    return out;
+  }
+
+  function nextPow2(n) { var v = 1; while (v < n) v *= 2; return v; }
+
+  function findSize(items, gap, bd, max, pot) {
+    var area = 0, mw = 0, mh = 0;
+    items.forEach(function (i) { area += i.w * i.h; mw = Math.max(mw, i.w); mh = Math.max(mh, i.h); });
+    mw = mw - gap + 2 * bd;
+    mh = mh - gap + 2 * bd;
+    if (mw > max || mh > max) return null;
+    var lim = max, r;
+    function tp(W, H) {
+      var uw = W - 2 * bd + gap, uh = H - 2 * bd + gap;
+      return (uw < 1 || uh < 1) ? null : tryPack(items, uw, uh);
+    }
+    if (pot) {
+      var ws = [];
+      for (var v = 16; v <= nextPow2(lim); v *= 2) ws.push(v);
+      var pairs = [];
+      ws.forEach(function (w) {
+        ws.forEach(function (h) {
+          if (w <= lim && h <= lim && w >= mw && h >= mh && w * h >= area) pairs.push([w, h]);
+        });
+      });
+      pairs.sort(function (a, b) { return a[0] * a[1] - b[0] * b[1] || Math.abs(a[0] - a[1]) - Math.abs(b[0] - b[1]); });
+      for (var i = 0; i < pairs.length; i++) {
+        r = tp(pairs[i][0], pairs[i][1]);
+        if (r) return { W: pairs[i][0], H: pairs[i][1], r: r };
+      }
+      return null;
+    }
+    var s0 = Math.max(mw, Math.ceil(Math.sqrt(area)));
+    for (var s = s0; s <= lim + 7; s += 8) {
+      var S = Math.min(s, lim);
+      r = tp(S, S);
+      if (r) {
+        var lo = mh, hi = S, bestR = r, bestH = S;
+        while (lo < hi) {
+          var mid = (lo + hi) >> 1, t = tp(S, mid);
+          if (t) { bestR = t; bestH = mid; hi = mid; } else lo = mid + 1;
+        }
+        return { W: S, H: bestH, r: bestR };
+      }
+      if (S >= lim) break;
+    }
+    return null;
+  }
+
+  function keyOf(f) {
+    var tr = f.tr;
+    var c = document.createElement("canvas");
+    c.width = tr.w;
+    c.height = tr.h;
+    var x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(f.bmp, tr.x, tr.y, tr.w, tr.h, 0, 0, tr.w, tr.h);
+    var d = x.getImageData(0, 0, tr.w, tr.h).data;
+    var h1 = 2166136261, h2 = 5381;
+    for (var i = 0; i < d.length; i++) {
+      h1 = Math.imul(h1 ^ d[i], 16777619);
+      h2 = (Math.imul(h2, 33) ^ d[i]) | 0;
+    }
+    return [tr.x, tr.y, tr.w, tr.h, f.w, f.h, h1 >>> 0, h2 >>> 0].join("_");
+  }
+
+  function escXml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  $("pack").onclick = function () {
+    var entries = [];
+    groups.forEach(function (g) {
+      g.frames.forEach(function (f, idx) {
+        entries.push({ f: f, outName: frameOutputName(g.name, idx, false, f.origName) });
+      });
+    });
+    ungrouped.forEach(function (f, idx) {
+      entries.push({ f: f, outName: frameOutputName(t("ungroupedName"), idx, true, f.origName) });
+    });
+
+    if (!entries.length) { msg(t("loadFramesFirst"), true); return; }
+
+    var gap = Math.max(0, +$("gap").value || 0);
+    var bd = Math.max(0, +$("border").value || 0);
+    var max = $("nolim").checked ? 1e6 : Math.max(64, +$("max").value || 4096);
+    var trim = $("trim").checked;
+    var pot = $("pot").checked;
+    var frameScale = Number($("frameScale").value);
+    if (!Number.isFinite(frameScale)) frameScale = 1;
+    frameScale = Math.max(0.25, Math.min(2, frameScale));
+    frameScale = Math.round(frameScale / 0.05) * 0.05;
+    $("frameScale").value = frameScale.toFixed(2).replace(/0+$/, "").replace(/\.$/, ".0");
+    var aname = ($("aname").value.trim() || "atlas").replace(/[\\/:*?"<>|]/g, "_");
+
+    msg(t("packing"));
+    setTimeout(function () {
+      // Scale the complete frame first, then trim it. This preserves the frame's
+      // original coordinate space and avoids independently rounding trim offsets.
+      entries.forEach(function (e) {
+        var sw = Math.max(1, Math.round(e.f.w * frameScale));
+        var sh = Math.max(1, Math.round(e.f.h * frameScale));
+        var scaled = document.createElement("canvas");
+        scaled.width = sw;
+        scaled.height = sh;
+        var sctx = scaled.getContext("2d");
+        if (!sctx) throw new Error("Unable to create scaled frame canvas");
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = "high";
+        sctx.drawImage(e.f.bmp, 0, 0, e.f.w, e.f.h, 0, 0, sw, sh);
+        e.proc = { id: e.f.id, bmp: scaled, w: sw, h: sh, origName: e.f.origName };
+        e.proc.tr = trimOf(e.proc, trim);
+      });
+
+      var dd = $("dedup").checked, seen = {}, rep = {}, removed = 0;
+      entries.forEach(function (e) {
+        var k = dd ? keyOf(e.proc) : e.proc.id;
+        if (seen[k]) { rep[e.f.id] = seen[k]; removed++; }
+        else { seen[k] = e.proc; rep[e.f.id] = e.proc; }
+      });
+
+      var items = entries.filter(function (e) { return rep[e.f.id] === e.proc; }).map(function (e) {
+        var tr = e.proc.tr;
+        return { f: e.proc, tr: tr, w: tr.w + gap, h: tr.h + gap };
+      });
+      items.sort(function (a, b) { return Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.h - a.h; });
+
+      var res = findSize(items, gap, bd, max, pot);
+      if (!res) { msg(t("packOverflow", max), true); return; }
+
+      var W = res.W, H = res.H;
+      if (!pot) {
+        W = 0; H = 0;
+        res.r.forEach(function (p) {
+          W = Math.max(W, p.x + p.it.tr.w);
+          H = Math.max(H, p.y + p.it.tr.h);
+        });
+        W += 2 * bd; H += 2 * bd;
+      }
+
+      var cv = document.createElement("canvas");
+      cv.width = W;
+      cv.height = H;
+      var ctx = cv.getContext("2d");
+      if (!ctx) { msg(t("canvasLimitErr"), true); return; }
+      ctx.imageSmoothingEnabled = false;
+
+      var pos = {};
+      res.r.forEach(function (p) {
+        var f = p.it.f, srcTr = f.tr, tr = p.it.tr;
+        ctx.drawImage(f.bmp, srcTr.x, srcTr.y, srcTr.w, srcTr.h, p.x + bd, p.y + bd, tr.w, tr.h);
+        pos[f.id] = { x: p.x + bd, y: p.y + bd };
+      });
+
+      var xml = '<?xml version="1.0" encoding="utf-8"?>\n<TextureAtlas imagePath="' + escXml(aname) + '.png">\n';
+      var used = 0;
+      entries.forEach(function (e) {
+        var f = e.proc, p = pos[rep[e.f.id].id], tr = f.tr;
+        if (rep[e.f.id] === f) used += tr.w * tr.h;
+        xml += '\t<SubTexture name="' + escXml(e.outName) + '" x="' + p.x + '" y="' + p.y + '" width="' + tr.w + '" height="' + tr.h + '"';
+        if (trim && (tr.x || tr.y || tr.w !== f.w || tr.h !== f.h)) {
+          xml += ' frameX="' + (-tr.x) + '" frameY="' + (-tr.y) + '" frameWidth="' + f.w + '" frameHeight="' + f.h + '"';
+        }
+        xml += '/>\n';
+      });
+      xml += '</TextureAtlas>\n';
+
+      result = { cv: cv, xml: xml, name: aname };
+      var pv = $("pv");
+      pv.textContent = "";
+      pv.appendChild(cv);
+      $("xml").value = xml;
+      var pct = Math.round((used / Math.max(1, W * H)) * 100);
+      $("stats").textContent = t("packStats", W, H, entries.length, removed, pct);
+      msg(t("packDone"));
+      $("dZip").disabled = false;
+    }, 20);
+  };
+
+  function blobOf(cv) {
+    return new Promise(function (r) { cv.toBlob(r, "image/png"); });
+  }
+
+  function saveFile(name, blob) {
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = u;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+    msg(t("savedFile", name));
+  }
+
+  $("dZip").onclick = async function () {
+    if (!result) return;
+    if (!window.JSZip) { msg(t("noZipLib"), true); return; }
+    var zip = new JSZip();
+    zip.file(result.name + ".png", await blobOf(result.cv));
+    zip.file(result.name + ".xml", result.xml);
+    saveFile(result.name + ".zip", await zip.generateAsync({ type: "blob" }));
+  };
+
+  // 초기화 실행
+  updateUndoUI();
+  applyLanguage(currentLang);
+})();
+</script>
+</body>
+</html>
